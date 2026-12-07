@@ -47,6 +47,10 @@ export function ListView({ list, binder, setBinder }: { list: List; binder: bool
   const [paste, setPaste] = useState('')
   const [pasteOpen, setPasteOpen] = useState(list.total === 0 && list.missing.length === 0)
   const [confirmClear, setConfirmClear] = useState(false)
+  // Sorting only: a one-tap Remove on every row. Not saved, so it's off on every visit
+  // and nobody removes cards by accident with a toggle someone else left on.
+  const [quickRemove, setQuickRemove] = useState(false)
+  const [removed, setRemoved] = useState<{ entry: ListEntry; index: number } | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const groups = useMemo(() => groupForBinders(list.ready, binder), [list.ready, binder])
 
@@ -70,6 +74,20 @@ export function ListView({ list, binder, setBinder }: { list: List; binder: bool
     const t = setTimeout(() => setConfirmClear(false), 3000)
     return () => clearTimeout(t)
   }, [confirmClear])
+
+  useEffect(() => {
+    if (!removed) return
+    const t = setTimeout(() => setRemoved(null), 8000)
+    return () => clearTimeout(t)
+  }, [removed])
+
+  const removeCard = (name: string) => {
+    const index = list.cards.findIndex((c) => c.name === name)
+    if (index < 0) return
+    setRemoved({ entry: list.cards[index], index })
+    list.setQty(name, 0)
+  }
+  const onRemove = mode === 'sort' && quickRemove ? removeCard : undefined
 
   useEffect(() => {
     if (!recent) return
@@ -139,6 +157,15 @@ export function ListView({ list, binder, setBinder }: { list: List; binder: bool
                 : 'Mark each card found or not found, then copy the message for the customer.'}
           </small>
         </div>
+        {mode === 'sort' && (
+          <label className="binder quick-remove-toggle">
+            <input type="checkbox" checked={quickRemove} onChange={(e) => setQuickRemove(e.target.checked)} />
+            <span>
+              Quick remove
+              <small>Adds a ✕ Remove button to every card, for taking cards off the list once they're sorted. Turns off when the page reloads.</small>
+            </span>
+          </label>
+        )}
 
         <CardCombo
           inputRef={searchRef}
@@ -265,7 +292,7 @@ export function ListView({ list, binder, setBinder }: { list: List; binder: bool
         groups.map((g) => (
           <SetSection
             key={g.key} group={g} pane="" onQty={list.setQty} recent={recent}
-            marks={mode === 'pull' ? marks : null} onFound={list.setFound}
+            marks={mode === 'pull' ? marks : null} onFound={list.setFound} onRemove={onRemove}
           />
         ))
       )}
@@ -275,6 +302,13 @@ export function ListView({ list, binder, setBinder }: { list: List; binder: bool
           text={customerMessage(list.cards)} unmarked={counts.open} unrecognized={list.missing.length}
           onReset={list.clearMarks}
         />
+      )}
+
+      {removed && (
+        <div className="undo-toast" role="status">
+          <span>Removed {removed.entry.qty}× {removed.entry.name}</span>
+          <Button variant="secondary" size="sm" onClick={() => { list.restore(removed.entry, removed.index); setRemoved(null) }}>Undo</Button>
+        </div>
       )}
 
       {empty && !list.busy && <p className="note">Paste a decklist or search for cards to start a list.</p>}
@@ -347,6 +381,8 @@ interface RowProps {
   /** Pulling mode: copies found by card name; null in sorting mode. */
   marks: Map<string, number | undefined> | null
   onFound: (name: string, found: number | undefined) => void
+  /** Sorting with Quick remove on: one tap removes the card. */
+  onRemove?: (name: string) => void
 }
 
 function SetSection({ group, pane, ...rowProps }: { group: SetGroup; pane: string } & RowProps) {
@@ -364,7 +400,7 @@ function SetSection({ group, pane, ...rowProps }: { group: SetGroup; pane: strin
   )
 }
 
-function Row({ card, onQty, recent, marks, onFound }: { card: Placed } & RowProps) {
+function Row({ card, onQty, recent, marks, onFound, onRemove }: { card: Placed } & RowProps) {
   const [open, setOpen] = useState(false)
   const { name, qty, pick, inBox, color, caseFlag } = card
   const first = pick?.first
@@ -387,6 +423,13 @@ function Row({ card, onQty, recent, marks, onFound }: { card: Placed } & RowProp
           {caseFlag && <CaseBadge flag={caseFlag} />}
           <span className="chev" aria-hidden>▾</span>
         </button>
+        {onRemove && (
+          <div className="marks">
+            <button type="button" className="mark quick-remove" aria-label={`Remove ${name} from the list`} onClick={() => onRemove(name)}>
+              <span aria-hidden>✕</span> Remove
+            </button>
+          </div>
+        )}
         {marks && (
           <div className="marks" role="group" aria-label={`${name}: found or not found`}>
             <button type="button" className="mark mark-found" aria-pressed={mark === 'found'} onClick={() => toggle('found')}>
