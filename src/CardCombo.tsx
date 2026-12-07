@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MutableRefObject, type Ref } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MutableRefObject, type Ref } from 'react'
 import { Input } from './kaika'
 import { autocomplete } from './scryfall'
 
@@ -23,6 +23,8 @@ export function CardCombo({ label, placeholder, value, onChange, onSubmit, quiet
   const abort = useRef<AbortController>()
   const id = useId()
   const local = useRef<HTMLInputElement | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const [maxH, setMaxH] = useState<number>()
   const setRef = (el: HTMLInputElement | null) => {
     local.current = el
     if (typeof inputRef === 'function') inputRef(el)
@@ -68,8 +70,41 @@ export function CardCombo({ label, placeholder, value, onChange, onSubmit, quiet
 
   const showList = open && suggestions.length > 0
 
+  // On phones the keyboard covers the bottom of the page but not the layout
+  // viewport, so a fixed-height list runs under it. Fit the list to what is
+  // visible below the box, and refit as the keyboard opens and closes.
+  useLayoutEffect(() => {
+    if (!showList) return
+    const vv = window.visualViewport
+    const fit = () => {
+      const bottom = local.current?.getBoundingClientRect().bottom
+      if (bottom == null) return
+      const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight
+      // 24px: the gap above the list plus its padding and border, which max-height leaves out.
+      setMaxH(Math.max(88, Math.min(340, visibleBottom - bottom - 24)))
+    }
+    fit()
+    vv?.addEventListener('resize', fit)
+    vv?.addEventListener('scroll', fit)
+    window.addEventListener('scroll', fit, { passive: true })
+    return () => {
+      vv?.removeEventListener('resize', fit)
+      vv?.removeEventListener('scroll', fit)
+      window.removeEventListener('scroll', fit)
+    }
+  }, [showList])
+
+  // Closing the phone keyboard blurs the box; keep the list open then, and close
+  // it on a tap outside instead.
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open])
+
   return (
-    <div className="combo">
+    <div className="combo" ref={box}>
       <Input
         ref={setRef}
         label={label}
@@ -92,11 +127,12 @@ export function CardCombo({ label, placeholder, value, onChange, onSubmit, quiet
         ) : undefined}
         onChange={(e) => { onChange(e.target.value); setOpen(true) }}
         onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        // Tabbing to another control closes the list; losing focus to nothing (keyboard dismissed) doesn't.
+        onBlur={(e) => { if (e.relatedTarget && !box.current?.contains(e.relatedTarget)) setOpen(false) }}
         onKeyDown={onKeyDown}
       />
       {showList && (
-        <ul className="suggestions" id={`${id}-list`} role="listbox">
+        <ul className="suggestions" id={`${id}-list`} role="listbox" style={{ maxHeight: maxH }}>
           {suggestions.map((s, i) => (
             <li
               key={s} id={`${id}-${i}`} role="option" aria-selected={i === active}
