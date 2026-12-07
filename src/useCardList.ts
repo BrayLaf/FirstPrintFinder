@@ -118,6 +118,11 @@ export function useCardList() {
       : c)))
   }, [])
 
+  /** Put a removed card back where it was (Undo). Its printings are still cached. */
+  const restore = useCallback((entry: ListEntry, index: number) => {
+    setCards((cs) => (cs.some((c) => c.name === entry.name) ? cs : [...cs.slice(0, index), entry, ...cs.slice(index)]))
+  }, [])
+
   const clearMarks = useCallback(() => setCards((cs) => cs.map(({ found: _, ...c }) => c)), [])
 
   const dropMissing = useCallback((name: string) => setMissing((ms) => ms.filter((m) => m.name !== name)), [])
@@ -142,5 +147,5 @@ export function useCardList() {
     return { ready, pending, total: cards.reduce((n, c) => n + c.qty, 0) }
   }, [cards, version])
 
-  return { cards, ready, pending, total, missing, busy, error, note, add, retry, setQty, setFound, clearMarks, dropMissing, clear }
+  return { cards, ready, pending, total, missing, busy, error, note, add, retry, setQty, setFound, restore, clearMarks, dropMissing, clear }
 }

@@ -286,3 +286,18 @@ h1, h2 { font-family: var(--font-serif); font-weight: 400; margin: 0; }
 /* Pair pulling keeps the screen for the two panes: only the mode buttons stay above them. */
 .list-add.is-pair > :not(.mode) { display: none; }
 .pair { scroll-margin-top: var(--space-2); }
+
+/* Quick remove (Sorting): text and ✕ say what it does; red edge is only a hint. */
+.quick-remove-toggle { margin-top: var(--space-3); }
+.mark.quick-remove { border-color: var(--color-danger); }
+.mark.quick-remove span { opacity: 1; }
+.mark.quick-remove:hover { background: var(--color-danger-subtle); color: var(--color-text); border-color: var(--color-danger); }
+.undo-toast {
+  position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: var(--space-4);
+  width: fit-content; max-width: 32rem; margin-inline: auto;
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); font-size: var(--text-sm);
+  background: var(--color-surface-raised); border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+}
+.undo-toast span { min-width: 0; overflow-wrap: anywhere; }

@@ -59,6 +59,7 @@ Paste a decklist, upload a `.txt`/`.csv`, or search cards one at a time to build
 Two modes (saved as `fpf-list-mode`; pair pulling is saved as `fpf-list-pair`):
 
 - **Sorting**: a card added by search is highlighted briefly in its binder group, so you can see what else goes in that binder. The page doesn't scroll and the search box keeps focus, so you can keep adding cards.
+  - **Quick remove** (Sorting only, off by default): adds a **✕ Remove** button to every row, for taking cards off the list as they're put away. It removes the card and all its copies, and an **Undo** message stays at the bottom of the screen for 8 seconds. The toggle is not saved, so it is off again after a reload and nobody inherits it switched on.
 - **Pulling**: for a customer's decklist. Each row gets **Found** (all copies) / **Not found** (none) buttons, and rows with more than one copy also get a "2 of 4 found" counter. The message box at the bottom builds the reply ("Cards we had" / "We didn't have") with a Copy button; a partly found card appears in both sections with its counts. Unmarked cards and unrecognized lines are left out of it, and a banner above the list names every card not yet marked so none are missed. Marks never rely on color alone (two coworkers are colorblind): the pressed button is filled, bold and shows ✓/✕, fully found names are struck through, a partial count is bold, and the row edge is solid for found, dashed for not found, dotted for partly found.
 
 ### Pair pulling (Pulling mode)
