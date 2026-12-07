@@ -9,7 +9,7 @@ import { ListView } from './ListView'
 import { useCardList } from './useCardList'
 import {
   caseFlagOf, fetchResult, imageOf, NotFoundError, RateLimitError, resolveName, scgSearchUrl,
-  pickFirst, sharedBinderOf, filedSet, type Card as ScryCard, type Result,
+  pickFirst, sharedBinderOf, filedSet, inBinder, type Card as ScryCard, type Result,
 } from './scryfall'
 import { BinderToggle, CaseNote, fmtDate, LINK_PRIMARY, LINK_SECONDARY, RARITY_VARIANT } from './ui'
 
@@ -190,7 +190,7 @@ function Printings({ result, binder }: { result: Result; binder: boolean }) {
             <strong>{name}</strong> · {inBox && <>first printed in {first.set_name} · </>}
             {first.released_at.slice(0, 4)} · {first.set.toUpperCase()} #{first.collector_number}
             {bonusOf && <> · {bonusOf} cards are filed in this set's binder</>}
-            {shared && <> · in the {shared} binder</>}
+            {shared && <> · {inBinder(shared)}</>}
           </p>
           {caseFlag && <CaseNote flag={caseFlag} name={name} />}
         </div>

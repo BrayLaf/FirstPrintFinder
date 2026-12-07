@@ -123,7 +123,7 @@ const SHARED_BINDERS: { title: string; sets: string[] }[] = [
   { title: 'Universes Beyond', sets: ['pip', 'who', '40k'] },
 ]
 const SHARED_BY_SET = new Map(SHARED_BINDERS.flatMap((b) => b.sets.map((s) => [s, b.title] as const)))
-// Commander decks released with a set are filed at the front of that set's binder,
+// Commander decks (and eternal sets) released with a set are filed at the front of that set's binder,
 // divided from it. Commander code -> [set code, set name], from Scryfall's
 // `parent_set_code`. Add new ones as they release.
 const COMMANDER_PARENT = new Map<string, [string, string]>([
@@ -142,6 +142,14 @@ const COMMANDER_PARENT = new Map<string, [string, string]>([
   ['ecc', ['ecl', 'Lorwyn Eclipsed']], ['soc', ['sos', 'Secrets of Strixhaven']],
   ['frc', ['fra', 'Reality Fracture']], ['trc', ['trk', 'Star Trek']],
   ['mdc', ['mdd', 'Marvel: Darkhold Destiny']],
+  // Eternal sets (Scryfall set type `eternal`) file the same way, at the front of their set.
+  // Avatar Eternal also holds the Avatar Jumpstart cards.
+  ['tle', ['tla', 'Avatar: The Last Airbender']], ['tmc', ['tmt', 'Teenage Mutant Ninja Turtles']],
+  ['rex', ['lci', 'The Lost Caverns of Ixalan']], // Jurassic World Collection
+  ['spe', ['spm', "Marvel's Spider-Man"]], ['hoc', ['hob', 'The Hobbit']],
+  // Expeditions, under an Expeditions tab at the front of the set's binder.
+  ['exp', ['bfz', 'Battle for Zendikar']], ['zne', ['znr', 'Zendikar Rising']],
+  ['clu', ['mkm', 'Murders at Karlov Manor']], // Ravnica: Clue Edition
   // Marvel Super Heroes Commander (msc) has its own binder; see below.
 ])
 // Bonus-sheet sets filed inside another set's binder, mixed in with it. Shown as the
@@ -172,6 +180,8 @@ const isBinderSet = (c: Card) =>
 
 /** Name of the shared binder a set is filed in, or null when the set has its own. */
 export const sharedBinderOf = (set: string) => COMMANDER_PARENT.get(set)?.[1] ?? SHARED_BY_SET.get(set) ?? null
+/** "in the Hobbit binder", not "in the The Hobbit binder". */
+export const inBinder = (title: string) => `in the ${title.replace(/^The /, '')} binder`
 /** Sets with the same key share a binder: a commander deck keys to its parent set. */
 const binderKey = (set: string) => COMMANDER_PARENT.get(set)?.[0] ?? SHARED_BY_SET.get(set) ?? set
 
@@ -191,7 +201,12 @@ export function pickFirst(prints: Card[], binder: boolean): Pick {
       ? { first: paper, fallback: 'promo-only', earliest: null, binderMiss: false }
       : { first: prints[0], fallback: 'digital-only', earliest: null, binderMiss: false }
   if (!binder) return plain
-  const filed = prints.find((c) => isRegularPaper(c) && isBinderSet(c))
+  // On a tie (same release date), the set itself wins over a section at the front of its
+  // binder (the BFZ dual lands are in both Battle for Zendikar and Zendikar Expeditions),
+  // and Foundations wins over Foundations Jumpstart (Dropkick Bomber, Goblin Surprise...).
+  const losesTie = (set: string) => COMMANDER_PARENT.has(set) || set === 'j25'
+  const qualifying = prints.filter((c) => isRegularPaper(c) && isBinderSet(c))
+  const filed = qualifying.find((c) => c.released_at === qualifying[0].released_at && !losesTie(c.set)) ?? qualifying[0]
   if (!filed) return { ...plain, binderMiss: true }
   return { first: filed, fallback: null, earliest: filed.id === plain.first.id ? null : plain.first, binderMiss: false }
 }
@@ -376,7 +391,7 @@ export function groupForBinders(list: ListCard[], binder: boolean): SetGroup[] {
     const { released_at } = pick.first
     const { code: set, name: set_name } = filedSet(pick.first, binder)
     const shared = binder ? sharedBinderOf(set) : null
-    const sub = `${released_at.slice(0, 4)} · ${set.toUpperCase()}${shared ? ` · in the ${shared} binder` : ''}`
+    const sub = `${released_at.slice(0, 4)} · ${set.toUpperCase()}${shared ? ` · ${inBinder(shared)}` : ''}`
     const group = sets.get(set) ?? {
       key: set, title: set_name, sub, released: released_at, cards: [],
       binderKey: binder ? binderKey(set) : set, front: binder && COMMANDER_PARENT.has(set),
