@@ -41,7 +41,7 @@ Check every visual change in Claude in Chrome against `http://localhost:5173`, i
 
 ## Conventions
 
-- Keep logic changes small and covered by checking real cards (Dark Ritual → Ice Age, Terror → Mirrodin, Goblin Matron → Urza's Saga, Shivan Dragon → Magic 2010 in the Core sets binder, Juzám Djinn → Arabian Nights, Sol Ring → Commander box (note says Commander 2011), Optimus Prime, Hero → The Brothers' War, a Magic Origins card → its own binder, Replication Technique → Commander 2021 (shared Commander 2011-2021 binder; earliest printing wins over a later set), Ancestral Recall → no prepared-spell cards).
+- Keep logic changes small and covered by checking real cards (Dark Ritual → Ice Age, Terror → Mirrodin, Goblin Matron → Urza's Saga, Shivan Dragon → Magic 2010 in the Core sets binder, Juzám Djinn → Arabian Nights, Sol Ring → Commander box (note says Commander 2011), Optimus Prime, Hero → The Brothers' War, a Magic Origins card → its own binder, Replication Technique → Commander 2021 (shared Commander 2011-2021 binder; earliest printing wins over a later set), Ancestral Recall → no prepared-spell cards, Aang's Defense → Avatar: The Last Airbender Eternal (front of the Avatar binder), Leonardo, the Balance → TMNT Eternal).
 - A PreToolUse hook (`.claude/hooks/docs-check.sh`) blocks `git commit` when `src/` is staged without README.md or CLAUDE.md. Review both, update if needed, then retry; if nothing needs changing, run the commit with `DOCS_CHECKED=1`.
 - Update the README's "Known gaps" section when a binder rule changes or a new open question comes up.
 - Preferences and settings are stored in `localStorage` (`fpf-theme`, `fpf-binder`, `fpf-list`, `fpf-list-mode`, `fpf-list-pair`), always inside try/catch.

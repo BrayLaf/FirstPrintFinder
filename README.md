@@ -30,12 +30,15 @@ Mirrors how the store files cards: only known sets count. A printing qualifies i
 | Mystical Archive (shared) | STA, SOA (Secrets of Strixhaven) |
 | Universes Beyond (shared) | Fallout, Doctor Who, Warhammer 40,000 |
 | A set's binder, at the front | The commander decks released with a set (New Capenna Commander, MH3 Commander, Final Fantasy Commander, ...), divided from the set. The list is `COMMANDER_PARENT`; add new ones as they release |
+| A set's binder, eternal section at the front | The Eternal sets and similar add-ons, filed at the front of their set's binder like the commander decks: Avatar: The Last Airbender Eternal (TLE, which also holds the Avatar Jumpstart cards), Teenage Mutant Ninja Turtles Eternal (TMC), Marvel's Spider-Man Eternal (SPE), The Hobbit Eternal (HOC), Jurassic World Collection (REX, in The Lost Caverns of Ixalan), and Zendikar Expeditions / Zendikar Rising Expeditions (EXP, ZNE; an Expeditions tab at the front of Battle for Zendikar / Zendikar Rising). Ravnica: Clue Edition (CLU) is at the front of Murders at Karlov Manor. On a same-day tie the set itself wins, so the BFZ dual lands file in Battle for Zendikar, not Expeditions. Foundations also wins a same-day tie over Foundations Jumpstart: the six cards first printed in both (Dropkick Bomber, Dawnwing Marshal, Firespitter Whelp, Goblin Surprise, Hinterland Sanctifier, Starlight Snare) file in Foundations, so Goblin Surprise sorts as a common. Also in `COMMANDER_PARENT` |
 | Bonus sheets, shown as their parent set | Transformers (Optimus Prime) is shown as The Brothers' War everywhere and mixed in with it. The list is `BONUS_SHEETS` |
 | Their own binders | Commander Legends, Commander Legends: Battle for Baldur's Gate; Unglued, Unstable, Unfinity; Time Spiral Timeshifted; Modern Horizons 1–3; Jumpstart, Jumpstart 2022, Foundations Jumpstart; Lord of the Rings; Assassin's Creed; Marvel Universe (MAR); Marvel Super Heroes Commander (MSC, which also holds the Marvel Jumpstart cards) |
 
 Shared binders are divided by set, so the app still names the set and adds "in the … binder". In the List, sets in one shared binder sit next to each other.
 
 Everything else is skipped: the old "Edition" core sets, Portal (all three), Anthologies, Unhinged, Unsanctioned, Duel Decks, From the Vault, other Masters sets, other Commander decks, box sets, promos, and so on. So Goblin Matron files in Urza's Saga, not Portal Second Age. The rules live in `isBinderSet` / `SHARED_BINDERS` / `EXTRA_BINDER_SETS` in `src/scryfall.ts`. If a card has no qualifying printing, the app shows its true first printing and says so.
+
+M19 Gift Pack cards are promos, so they file under their next printing in a qualifying set (Angler Turtle → Battle for Baldur's Gate, Rampaging Brontodon → Jumpstart). Vengeant Vampire was never reprinted and shows as a promo-only Gift Pack card.
 
 ### Commander box
 
@@ -79,7 +82,8 @@ The Card tab shows the warning under the set name with the price and a Star City
 ## Known gaps — check at the store
 
 - **Binder list** above was confirmed at the store. Add or remove sets in `SHARED_BINDERS` / `EXTRA_BINDER_SETS` in `src/scryfall.ts`. Not yet confirmed:
-  - Other draft-innovation sets (Ravnica: Clue Edition, Mystery Booster Commander), Modern Horizons Timeshifts (H1R/H2R) and Planechase plane cards are skipped.
+  - Other draft-innovation sets (Mystery Booster Commander), Modern Horizons Timeshifts (H1R/H2R) and Planechase plane cards are skipped.
+  - From the Dec 2026 set audit, still skipped (cards first printed there show **No binder**): Secret Lair (94 cards first printed there), Mystery Booster 2 (115, mostly playtest cards), Mythic Edition, Ponies: The Galloping.
 - **Case card warning** thresholds come from comparing 292 random cards' cheapest Scryfall price with Star City's cheapest NM non-foil price (Oct 2026). Star City ran a median 1.15× Scryfall above $3; the cheapest case card was $8.60 on Scryfall (Mnemonic Deluge) and the priciest non-case card $13.07 (Jace, Cunning Castaway), so $8 has little margin. Prices drift: recheck now and then, and adjust `CASE_MAYBE_USD` / `CASE_USD` in `src/scryfall.ts`. It compares the cheapest copy at each store; a pricier printing of a cheaper card can still be a case card.
 - **Commander decks**: the yearly decks 2011–2021 share one binder (earliest printing wins, so a card first in Commander 2021 files there even if reprinted later). Decks tied to a set are filed with that set. Commander Anthology, Commander Collection and other Commander products are still skipped.
 - **Prepared-spell cards** (Scryfall layout `prepare`, mostly Secrets of Strixhaven, e.g. "Emeritus of Ideation // Ancestral Recall") are separate cards. They are dropped from printings when you search the spell's name, and kept when you search their own name.
